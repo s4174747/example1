@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}V-Tracker{% endblock %} | Infection Data</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+
+<header class="nav-bar">
+  <nav class="nav-inner">
+    <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">HOME</a>
+    <a href="/mission" class="nav-link {% if request.path == '/mission' %}active{% endif %}">MISSION</a>
+
+    <div class="nav-drop">
+      <span class="nav-link drop-trigger {% if request.path.startswith('/vaccination') %}active{% endif %}">VACCINATION DATA ▾</span>
+      <div class="drop-menu">
+        <span class="drop-item dim">Coverage by Country (Part A)</span>
+        <span class="drop-item dim">Biggest Improvement (Part A)</span>
+      </div>
+    </div>
+
+    <div class="nav-drop">
+      <span class="nav-link drop-trigger {% if request.path.startswith('/infection') %}active{% endif %}">INFECTION DATA ▾</span>
+      <div class="drop-menu">
+        <a href="/infection/burden"        class="drop-item">Disease Burden by Income Tier</a>
+        <a href="/infection/above-average" class="drop-item">Countries Above Global Rate</a>
+      </div>
+    </div>
+  </nav>
+</header>
+
+{% block breadcrumb %}{% endblock %}
+
+<main class="main">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <p>Source: WHO Global Health Observatory · Updated 10/03/2026</p>
+  <div class="footer-links">
+    <a href="#">Methodology</a>
+    <a href="#">Glossary</a>
+    <a href="#">Download Dataset</a>
+  </div>
+</footer>
+
+</body>
+</html>

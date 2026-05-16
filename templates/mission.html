@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Mission{% endblock %}
+
+{% block content %}
+<div class="mission-hero">
+  <h1>Our Mission</h1>
+  <p>Unbiased vaccination and infection data for journalism, public-health policy, and informed
+     global health decisions. Built on WHO Global Health Observatory data covering 217 countries
+     from 2000 to 2024.</p>
+</div>
+
+<div style="padding:2rem 0 0">
+
+  <!-- How to Use (Nielsen #6 – recognition over recall) -->
+  <div class="sec-head">How to Use This Site</div>
+  <div class="sec-sub">Navigate across 6 data views to explore vaccination and infection data.</div>
+
+  <div class="how-grid">
+    {% for code,label,title,link,current in pages %}
+    <div class="how-card {% if current %}current{% endif %}">
+      <div class="how-code">{{ code }} · {{ label }}</div>
+      <div class="how-title">{{ title }}</div>
+      {% if not current %}
+        <a href="{{ link }}" class="how-link">Explore →</a>
+      {% else %}
+        <span class="text-muted" style="font-size:.74rem">— You are here</span>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Personas (data from DB) -->
+  <div class="sec-head">Who Is This For?</div>
+  <div class="sec-sub">Personas retrieved from the database.</div>
+
+  <div class="persona-grid">
+    {% for p in personas %}
+    <div class="persona-card">
+      <div class="p-head">
+        <div class="p-avatar">{% if loop.index == 1 %}👩{% else %}👨{% endif %}</div>
+        <div>
+          <div class="p-name">{{ p.name }}</div>
+          <div class="p-role">{{ p.role }}</div>
+        </div>
+      </div>
+      <div class="p-needs-label">Key Needs</div>
+      <div class="p-needs">
+        {% for n in p.needs %}<span class="p-need">{{ n }}</span>{% endfor %}
+      </div>
+      <a href="{{ p.link }}" class="btn btn-primary btn-sm">{{ p.btn }}</a>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Team (data from DB) -->
+  <div class="sec-head">About the Team</div>
+  <div class="sec-sub">Team identification retrieved from the database.</div>
+
+  <table class="team-tbl">
+    <thead><tr><th>NAME</th><th>STUDENT ID</th></tr></thead>
+    <tbody>
+      <tr><td>Nguyen Duc Hieu</td><td>s4174747</td></tr>
+      <tr><td>Tran Nhat Tien </td><td>s4225746</td></tr>
+
+    </tbody>
+  </table>
+
+</div>
+{% endblock %}

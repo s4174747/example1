@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}Disease Burden by Income Tier{% endblock %}
+
+{% block breadcrumb %}
+<div class="breadcrumb">
+  <a href="/">Home</a><span class="sep">›</span>
+  Infection Data<span class="sep">›</span>
+  Disease Burden by Income Tier
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Disease Burden by Income Tier</h1>
+  <p>Compare infectious-disease cases per 100,000 population across the four World Bank income tiers.</p>
+</div>
+
+<!-- ── Filter Bar ── -->
+<form class="filter-bar" method="GET" action="/infection/burden">
+  <div class="filter-row">
+    <div class="fg" style="min-width:190px">
+      <label>Income Tier</label>
+      <select name="economy">
+        <option value="">All Income Tiers</option>
+        {% for e in economies %}
+        <option value="{{ e.economyID }}"
+          {% if e.economyID|string == sel_economy %}selected{% endif %}>
+          {{ e.phase }}
+        </option>
+        {% endfor %}
+      </select>
+      <small>Options: High · Upper Middle · Lower Middle · Low</small>
+    </div>
+
+    <div class="fg" style="min-width:160px">
+      <label>Disease</label>
+      <select name="inf_type">
+        {% for t in inf_types %}
+        <option value="{{ t.id }}" {% if t.id == sel_inf_type %}selected{% endif %}>
+          {{ t.description }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="fg">
+      <label>Year</label>
+      <select name="year">
+        {% for y in years %}
+        <option value="{{ y.YearID }}" {% if y.YearID|string == sel_year %}selected{% endif %}>
+          {{ y.YearID }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <input type="hidden" name="sort"     value="{{ sort_col }}">
+    <input type="hidden" name="dir"      value="{{ sort_dir }}">
+    <input type="hidden" name="view"     value="{{ view }}">
+    <input type="hidden" name="per_page" value="{{ per_page }}">
+
+    <div class="filter-actions">
+      <a href="/infection/burden" class="btn btn-outline btn-sm">Reset</a>
+      <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
+    </div>
+  </div>
+</form>
+
+<!-- ── Active Chips (Nielsen #6) ── -->
+<div class="chips">
+  <span class="chip-label">Active:</span>
+  <span class="chip">{{ sel_inf_type }}</span>
+  <span class="chip">{{ sel_year }}</span>
+  {% if sel_economy %}
+  <span class="chip">Tier {{ sel_economy }}
+    <a href="?inf_type={{ sel_inf_type }}&year={{ sel_year }}&sort={{ sort_col }}&dir={{ sort_dir }}&view={{ view }}">×</a>
+  </span>
+  {% endif %}
+  <span class="text-muted">{{ total }} results</span>
+  <a href="/infection/burden" class="reset-lnk">[Reset]</a>
+</div>
+
+<!-- ── View Tabs ── -->
+<div class="tabs">
+  <a href="?inf_type={{ sel_inf_type }}&economy={{ sel_economy }}&year={{ sel_year }}&sort={{ sort_col }}&dir={{ sort_dir }}&view=table&page=1&per_page={{ per_page }}"
+     class="tab-lnk {% if view in ('table','') %}tab-active{% endif %}">● Country View</a>
+  <a href="?inf_type={{ sel_inf_type }}&economy={{ sel_economy }}&year={{ sel_year }}&sort={{ sort_col }}&dir={{ sort_dir }}&view=chart&page=1&per_page={{ per_page }}"
+     class="tab-lnk {% if view == 'chart' %}tab-active{% endif %}">Bar Chart</a>
+  <a href="?inf_type={{ sel_inf_type }}&economy={{ sel_economy }}&year={{ sel_year }}&sort={{ sort_col }}&dir={{ sort_dir }}&view=tier&page=1&per_page={{ per_page }}"
+     class="tab-lnk {% if view == 'tier' %}tab-active{% endif %}">Cross-Tier Comparison</a>
+</div>
+
+{% if rows %}
+
+  <!-- ══ TABLE VIEW ══ -->
+  {% if view in ('table', '') %}
+  <div class="table-toolbar">
+    <div class="tcount">{{ total }} countries</div>
+    <div class="toolbar-r">
+      <span style="font-size:.74rem;color:var(--muted)">Sort:</span>
+      <a href="?inf_type={{ sel_inf_type }}&economy={{ sel_economy }}&year={{ sel_year }}&sort=rate&dir={% if sort_col=='rate' and sort_dir=='desc' %}asc{% else %}desc{% endif %}&view=table&page=1&per_page={{ per_page }}"
+         class="btn btn-outline btn-sm {% if sort_col=='rate' %}text-accent{% endif %}">
+        Rate {% if sort_col=='rate' %}{% if sort_dir=='desc' %}▼{% else %}▲{% endif %}{% endif %}
+      </a>
+      <a href="?inf_type={{ sel_inf_type }}&economy={{ sel_economy }}&year={{ sel_year }}&sort=cases&dir={% if sort_col=='cases' and sort_dir=='desc' %}asc{% else %}desc{% endif %}&view=table&page=1&per_page={{ per_page }}"
+         class="btn btn-outline btn-sm {% if sort_col=='cases' %}text-accent{% endif %}">
+        Cases {% if sort_col=='cases' %}{% if sort_dir=='desc' %}▼{% else %}▲{% endif %}{% endif %}
+      </a>
+      <a href="?inf_type={{ sel_inf_type }}&economy={{ sel_economy }}&year={{ sel_year }}&sort=country&dir={% if sort_col=='country' and sort_dir=='asc' %}desc{% else %}asc{% endif %}&view=table&page=1&per_page={{ per_page }}"
+         class="btn btn-outline btn-sm {% if sort_col=='country' %}text-accent{% endif %}">
+        Country {% if sort_col=='country' %}{% if sort_dir=='asc' %}▲{% else %}▼{% endif %}{% endif %}
+      </a>
+      <a href="?inf_type={{ sel_inf_type }}&economy={{ sel_economy }}&year={{ sel_year }}&sort={{ sort_col }}&dir={{ sort_dir }}&view=table&page=1&per_page={{ per_page }}&fmt=csv"
+         class="btn btn-outline btn-sm">↓ CSV</a>
+    </div>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>COUNTRY</th>
+        <th>INCOME TIER</th>
+        <th>DISEASE</th>
+        <th>YEAR</th>
+        <th>TOTAL CASES</th>
+        <th>CASES PER 100,000 ▼</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td><strong>{{ row.country }}</strong></td>
+        <td><span class="pill">{{ row.economy }}</span></td>
+        <td class="text-muted">{{ row.disease }}</td>
+        <td>{{ row.year }}</td>
+        <td class="text-muted">{{ "{:,.0f}".format(row.cases) if row.cases else '—' }}</td>
+        <td><strong>{{ row.rate_per_100k }}</strong></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="missing-note mt-1">
+    ↳ Countries excluded due to missing population data.
+    <a href="#">View methodology →</a>
+  </div>
+
+  {% include 'partials/pagination.html' with context %}
+  {% endif %}
+
+  <!-- ══ BAR CHART VIEW (server-side PNG) ══ -->
+  {% if view == 'chart' %}
+  <div class="chart-section">
+    <div class="chart-head">
+      <span class="chart-title">Cases per 100,000 — {{ sel_inf_type }} {{ sel_year }}</span>
+      <span class="text-muted" style="font-size:.72rem">
+        🔴 &gt;10/100k &nbsp; 🟡 2–10/100k &nbsp; 🟢 &lt;2/100k
+      </span>
+    </div>
+    {% if chart_img %}
+    <img class="chart-img" src="data:image/png;base64,{{ chart_img }}"
+         alt="Burden bar chart {{ sel_inf_type }} {{ sel_year }}">
+    {% endif %}
+    <div class="missing-note mt-1">
+      Showing top 20 countries.
+      <a href="?inf_type={{ sel_inf_type }}&economy={{ sel_economy }}&year={{ sel_year }}&sort=rate&dir=desc&view=table&page=1&per_page={{ per_page }}">View full table →</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ══ CROSS-TIER TAB ══ -->
+  {% if view == 'tier' %}
+  {% if tier %}
+  {% set max_rate = tier | map(attribute='avg_rate') | select('number') | list | max %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>INCOME TIER</th>
+        <th>COUNTRIES</th>
+        <th>TOTAL CASES</th>
+        <th>AVG RATE (PER 100K)</th>
+        <th>RELATIVE BURDEN</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in tier %}
+      <tr>
+        <td><strong>{{ t.economy }}</strong></td>
+        <td>{{ t.countries }}</td>
+        <td>{{ "{:,.0f}".format(t.total_cases) if t.total_cases else '—' }}</td>
+        <td><strong>{{ t.avg_rate }}</strong></td>
+        <td>
+          <div class="tier-bar-wrap">
+            <div class="tier-bar"
+                 style="width: {{((t.avg_rate or 0) / (max_rate or 1) * 180) | int }}px"></div>
+            <span class="text-muted" style="font-size:.73rem">{{ t.avg_rate }}</span>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- Cross-tier grouped bar chart (server-side PNG) -->
+  {% if tier_img %}
+  <div class="chart-section mt-3">
+    <div class="chart-head">
+      <span class="chart-title">Avg Rate per 100,000 by Income Tier — {{ sel_inf_type }} {{ sel_year }}</span>
+    </div>
+    <img class="chart-img" src="data:image/png;base64,{{ tier_img }}"
+         alt="Cross-tier grouped bar chart">
+  </div>
+  {% endif %}
+  {% endif %}
+  {% endif %}
+
+{% else %}
+<!-- ── Blank Slate (Nielsen #9) ── -->
+<div class="blank-slate">
+  <div class="bs-icon">🔍</div>
+  <h3>No data found for this combination</h3>
+  <p>Try a different disease, year, or remove the income tier filter.</p>
+  <a href="/infection/burden" class="btn btn-outline mt-2">Clear all filters</a>
+</div>
+{% endif %}
+
+<!-- ── Policy Brief ── -->
+{% if policy %}
+<div class="policy-brief mt-3">
+  <div class="pb-label">📋 POLICY BRIEF</div>
+  <div class="pb-text">{{ policy }}</div>
+</div>
+{% endif %}
+
+<!-- ── Compare With ── -->
+<div class="compare-link mt-2">
+  🔗 Compare with:
+  <a href="/infection/above-average?inf_type={{ sel_inf_type }}&year={{ sel_year }}">
+    Countries above global rate for {{ sel_year }} →
+  </a>
+</div>
+
+{% endblock %}
